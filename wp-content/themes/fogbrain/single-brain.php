@@ -5,15 +5,6 @@
         the_post();
         global $post, $current_user;
         $author_id = get_the_author_meta('ID');
-        if(get_current_user_id() > 0) {
-            $user_timezone = get_user_meta($current_user->ID,'timezone',true);
-            if($user_timezone == '') {
-                $user_timezone = 'America/New_York';
-            }
-        } else {
-            $user_timezone = 'America/New_York';
-        }
-        date_default_timezone_set($user_timezone);
         ?>
         <div class="row">
             <?php fog_error_notifications();  ?>
@@ -30,14 +21,14 @@
                         $saved_profile_img_id = '';
                     }
                 ?>
-                <?php echo '<h1 class="flex align-items-center">'.$image.get_the_author_meta('display_name');
+                <?php echo '<h1 class="flex align-items-center">'.$image.esc_html(get_the_author_meta('display_name'));
                 if($author_id == $current_user->ID) {
                     echo '<a href="/profile" class="edit name-edit"></a>';
                 }
                 echo '</h1>'; ?>
                 <?php $share = get_post_meta($post->ID,'share_code',true);
                 if($share != '' && $author_id == $current_user->ID) {
-                    echo '<div class="share-link"><span id="share-link">'.get_permalink().'share/'.$share.'</span><span class="share-page-text">Share: </span><div class="copy"></div></div>';
+                    echo '<div class="share-link"><span id="share-link">'.esc_url(get_permalink().'share/'.$share).'</span><span class="share-page-text">Share: </span><div class="copy"></div></div>';
                 } else if($share == '' && $author_id == $current_user->ID) {
                     echo '<div class="share-link not-active">Visibility: Hidden</div>';
                 } ?>
@@ -57,11 +48,13 @@
                                 echo '<p>Simple milestones with a full past date save immediately. Other entries open for review. We may send the reminder text to AI for interpretation.</p>';
                                 echo '</div>';
                                 echo '<p>For your security, do not add sensitive information such as social security or phone numbers.</p>';
+                                echo '<button type="button" class="manual-mode fog-button" aria-pressed="false">Enter manually</button>';
                                 echo '<input id="prompt" type="text" placeholder="Add your reminder" />';
                                 echo '<div class="flex no-wrap reminder-fields">';
                                     echo '<input type="text" id="note" placeholder="An optional note about this reminder" />';
                                     echo '<input type="text" id="tag" placeholder="Category" class="flex-33" />';
                                 echo '</div>';
+                                echo '<button type="button" class="category-hint fog-button" hidden></button>';
                                 wp_nonce_field('fogbrain_add', 'fogbrain_nonce', false);
                                 ?>
                                 <fieldset id="reminder-review" hidden>
@@ -74,7 +67,7 @@
                                         <label>End (optional)<input type="text" id="review-end"></label>
                                     </div>
                                     <label><input type="checkbox" id="review-annual"> Repeat yearly (enter June 12, for example)</label>
-                                    <label>For a birth date, whose age should we show? (optional)<input type="text" id="review-subject" placeholder="I or a name"></label>
+                                    <?php echo fogbrain_birthday_fields('new'); ?>
                                 </fieldset>
                                 <?php
                                 echo fogbrain_email_controls();
@@ -84,6 +77,11 @@
                             echo '</form>';
                         echo '</div>'; 
                     } ?>
+                    <div class="search-reminders">
+                        <input type="search" id="reminder-search" aria-label="Search reminders" placeholder="Search events, notes and categories">
+                        <div role="status" id="search-result"></div>
+                    </div>
+                    <div role="status" id="undo-reminders"></div>
                     <div class="reminders">
                     <?php $reminders = maybe_unserialize(get_post_meta($post->ID,'user_reminders',true));
                     if($reminders) {

@@ -54,10 +54,8 @@
             $('#emailsentto').text(email);
             $('.action-login').fadeOut();
             $('.error-notice').remove();
-            setTimeout(() => {
-                $('#login-code-input').val('');
-                $('.action-processing').fadeIn();
-            }, 500);
+            $('#login-code-input').val('');
+            $('.action-processing').fadeIn();
             
             $.ajax({
                 url: site_js.ajax_url,
@@ -66,6 +64,9 @@
                     'action': 'send_login_code',
                     'email' : email,
                     
+                }, error: function(xhr) {
+                    $('.action-processing').stop(true,true).hide();
+                    $('.action-login').stop(true,true).show().find('.action-errors').text(xhr.responseJSON?.data || 'Please try again.');
                 }, success: function( data ) {
                     $('.action-processing').fadeOut();
                     setTimeout(() => {
@@ -119,6 +120,9 @@
                     'action': 'check_login_code',
                     'login_code' : code,
                     
+                }, error: function(xhr) {
+                    $('.action-processing').stop(true,true).hide();
+                    $('.action-code').stop(true,true).show().find('.action-errors').text(xhr.responseJSON?.data || 'Please try again.');
                 }, success: function( data ) {
                     var response = JSON.parse(data);
                     if(response.code_status == 'invalid') {
@@ -143,13 +147,16 @@
 
 
     //Autosubmit form when code is in url
-    if (getParameterByName('login-code').length > 0) {
+    if ($('#login-code').length && getParameterByName('login-code').length > 0) {
+        var cleanLogin = new URL(window.location.href);
+        cleanLogin.searchParams.delete('login-code');
+        window.history.replaceState(null, '', cleanLogin);
         $('#login-code').trigger('submit');
     }
 
     if($('.homepage-conditional-login-link').length) {
         if(user_id > 0) {
-            $('.homepage-conditional-login-link').text("Go to "+site_js.user.data.display_name+"'s Reminders");
+            $('.homepage-conditional-login-link').text("Go to "+site_js.display_name+"'s Reminders");
         }
     }
 
@@ -212,6 +219,7 @@
                 url: site_js.ajax_url,
                 type: 'post',
                 data: {
+                    nonce: site_js.profile_nonce,
                     'action': 'check_profile_url',
                     'profile_url' : profile_url,
                     'current_url' : current_url,
@@ -266,13 +274,18 @@
                 url: site_js.ajax_url,
                 type: 'post',
                 data: {
+                    nonce: site_js.profile_nonce,
                     'action': 'save_profile',
                     'display_name' : display_name,
                     'email' : email,
                     'profile_url' : profile_url,
                     'share_code' : share_code,
                     'timezone' : timezone,
+                    delivery_hour: $('#delivery-hour').val(),
                     'profile_image_id' : profile_image_id,
+                }, error: function(xhr) {
+                    $('.form-errors').text(xhr.responseJSON?.data || 'Refresh and try saving again.');
+                    window.scrollTo(0,0);
                 }, success: function( data ) {
                     var response = JSON.parse(data);
                     if(response.page_url !== false) {
@@ -302,6 +315,7 @@
 		});
 
 		data.append('action', 'update_user_avatar' );
+        data.append('nonce', site_js.profile_nonce);
 		data.append('type', $(this).data('type'));
 
 		//$(cont).html('<img src="/assets/images/preloader.gif" />');
@@ -385,6 +399,7 @@
             //window.location.href = window.location.href;
         } else {
             $('.tag-btn[data-tag="All"]').trigger('click');
+            $('#undo-reminders').empty();
             $('.reminder-form').addClass('is-active');
             $('.edit-reminders').hide();
             $(this).text('Cancel');
@@ -405,6 +420,9 @@
 
     var sortList = '';
     $(document).on('click','.edit-reminders',function() {
+        $('#reminder-search').val('').trigger('input');
+        $('#undo-reminders').empty();
+        $('.row-editor [data-field=annual]').trigger('change');
         $('.hidden-reminder').removeClass('hidden-reminder').addClass('showing-reminder');
         $('.tag-btn.is-active').removeClass('is-active');
         $( '.reminder-summary' ).addClass('is-editing');
@@ -458,6 +476,7 @@
 
     function emailPreferences(container) {
         return {
+            email_0: container.find('.email-0').is(':checked') ? 1 : 0,
             email_7: container.find('.email-7').is(':checked') ? 1 : 0,
             email_1: container.find('.email-1').is(':checked') ? 1 : 0
         };
@@ -472,7 +491,69 @@
         }
     }
 
-    $(document).on('click','.done-editing',function() {
+    function birthdayValues(container) {
+        var fields = container.find('.birthday-fields');
+        var active = !fields.prop('hidden') && fields.find('.birthday-toggle').is(':checked');
+        var other = fields.find('[value=other]').is(':checked');
+        var subject = other ? fields.find('.birthday-name').val().trim() : 'I';
+        return {birthday: active ? 1 : 0, subject: active ? subject : ''};
+    }
+
+    $(document).on('change', '.birthday-fields input', function () {
+        var fields = $(this).closest('.birthday-fields');
+        fields.find('.birthday-options').prop('hidden', !fields.find('.birthday-toggle').is(':checked'));
+        fields.find('.birthday-person').prop('hidden', !fields.find('[value=other]').is(':checked'));
+    });
+
+    function setReviewBirthday(subject) {
+        var fields = $('#reminder-review .birthday-fields');
+        var other = !!subject && subject.toLowerCase() !== 'i';
+        fields.find('[value=' + (other ? 'other' : 'self') + ']').prop('checked', true);
+        fields.find('.birthday-name').val(other ? subject : '');
+        fields.find('.birthday-toggle').prop('checked', !!subject).trigger('change');
+    }
+
+    $(document).on('change', '.row-editor [data-field=annual], #review-annual', function() {
+        var editor = $(this).closest('.row-editor, #reminder-review');
+        editor.find('[data-field=end], #review-end').prop('disabled', this.checked);
+        editor.find('.birthday-fields').prop('hidden', this.checked);
+    });
+
+    function changedEvent(row) {
+        var draft = birthdayValues(row);
+        var changed = false;
+        row.find('.row-editor input').each(function() {
+            var toggle = this.type === 'checkbox' || this.type === 'radio';
+            if (toggle ? this.checked !== this.defaultChecked : this.value !== this.defaultValue) changed = true;
+            if (!this.dataset.field) return;
+            if (toggle) draft.annual = this.checked ? 1 : 0;
+            else draft[this.dataset.field] = this.disabled ? '' : this.value;
+        });
+        return changed ? draft : null;
+    }
+
+    function showUndo(id) {
+        var panel = $('#undo-reminders').empty();
+        if (!id) return;
+        var undo = $('<button type="button" class="fog-button">Undo deletion</button>').appendTo(panel);
+        undo[0].scrollIntoView({block:'nearest'});
+        var timer = setTimeout(function() { undo.remove(); }, 25000);
+        undo.on('click',function() {
+            clearTimeout(timer);
+            undo.prop('disabled',true);
+            $.post(site_js.ajax_url, {action:'fogbrain_undo', nonce:$('#fogbrain_nonce').val(), undo:id})
+                .done(function(response) {
+                    if (!response.success) return panel.text('Unable to restore reminders.');
+                    $('.reminders').html(response.data).find('.reminder').addClass('showing-reminder');
+                    $('.noreminders').hide();
+                    $('.edit-reminders').show();
+                    checkForEmptyDetails();
+                    panel.empty();
+                }).fail(function(xhr) { panel.text(xhr.responseJSON?.data || 'Could not restore reminders.'); });
+        });
+    }
+
+    $(document).on('click','.done-editing',function(event, allowDuplicate) {
         if ($('.done-editing').attr('aria-busy') === 'true') return;
         $('.done-editing').attr('aria-busy','true');
         $('.edit-save-error').remove();
@@ -488,6 +569,7 @@
             if(!$(this).hasClass('to-be-removed')) {
                 var public = $(this).find('.public-val').is(':checked');
                 save.push($.extend(emailPreferences($(this)), {
+                    draft: changedEvent($(this)),
                     token: $(this).attr('data-token'),
                     id : $(this).attr('data-id'),
                     tag : $(this).find('.tag').val(),
@@ -503,16 +585,25 @@
                 action: 'update_reminder_categories',
                 nonce: $('#fogbrain_nonce').val(),
                 count: save.length,
+                version: $('.all-reminders').attr('data-version'),
+                allow_duplicate: allowDuplicate === true ? 1 : 0,
                 save: save
             },
             dataType: 'json',
             complete: function () { $('.done-editing').removeAttr('aria-busy'); },
             error: function () { editError('Could not save changes. Refresh and try again.'); },
             success: function(response) {
+                if (response?.duplicate) {
+                    if (window.confirm('This event and date already exist. Save the duplicate?')) {
+                        setTimeout(function() { $('.done-editing').first().trigger('click',[true]); },0);
+                    } else $('.all-reminders').sortable('enable');
+                    return;
+                }
                 if (!response || !response.reminders) {
                     editError(response && response.message || 'Could not save changes.');
                     return;
                 }
+                showUndo(response.undo);
                 $('.reminders').html(response.reminders);
                 $( '.reminder-summary' ).removeClass('is-editing');
                 $( '.reminders .reminder').each(function() {
@@ -521,6 +612,7 @@
                 $( '.reminder-summary .reminders .note').attr('contenteditable',false);
                 if(!$('.reminders .reminder').length) {
                     $('.noreminders').show();
+                    $('.edit-reminders').hide();
                 } else {
                     checkForEmptyDetails();
                 }
@@ -535,14 +627,43 @@
     });
 
 
+    function suggestCategory() {
+        var text = $('#prompt').val() + ' ' + ($('#reminder-review').prop('hidden') ? '' : $('#review-phrase').val());
+        var match = Object.entries(site_js.categories).find(function(pair) {
+            return new RegExp('\\b(' + pair[1] + ')\\b','i').test(text);
+        });
+        $('.category-hint').prop('hidden', !match || !!$('#tag').val()).text(match ? 'Use category · ' + match[0] : '').data('tag',match?.[0]);
+    }
+    $(document).on('input','#prompt,#review-phrase,#tag',suggestCategory);
+    $('.category-hint').on('click',function() {
+        $('#tag').val($(this).data('tag')).trigger('input');
+    });
+
+    $('.manual-mode').on('click',function() {
+        if ($(this).attr('aria-pressed') === 'true') {
+            $('#prompt').val($('#review-phrase').val());
+            resetReminderReview();
+            return;
+        }
+        $(this).attr('aria-pressed','true').text('Use natural language');
+        $('#review-phrase').val($('#prompt').val());
+        $('#review-start,#review-end').val('');
+        setReviewBirthday('');
+        $('#review-annual').prop('checked',false).trigger('change');
+        $('#prompt').prop('hidden',true);
+        $('#reminder-review').prop('hidden',false).find('[role=status]').text('Manual entry · No AI request');
+        $('#reminder-form :submit').val('Save Reminder');
+        $('#review-phrase').trigger('focus');
+    });
+
     function resetReminderReview() {
+        $('.manual-mode').attr('aria-pressed','false').text('Enter manually');
+        $('#prompt').prop('hidden',false);
         $('#reminder-review').prop('hidden', true);
+        suggestCategory();
         $('#reminder-form :submit').val('Add Reminder');
     }
     $(document).on('input', '#prompt', resetReminderReview);
-    $(document).on('change', '#review-annual', function () {
-        $('#review-end, #review-subject').prop('disabled', this.checked);
-    });
 
     $(document).on('submit','#reminder-form',function(e) {
         e.preventDefault();
@@ -552,20 +673,19 @@
         function showError(message) {
             $('<div class="error-notice is-active" role="alert"></div>').text(message).prependTo(form);
         }
-        var prompt = $('#prompt').val().trim();
+        var prompt = ($('#prompt').prop('hidden') ? $('#review-phrase') : $('#prompt')).val().trim();
         var note = $('#note').val();
         var tag = $('#tag').val();
         var public = $("#public").is(':checked');
         if(prompt == '') {
             showError('Please provide a reminder.');
         } else {
-            var review = $('#reminder-review').prop('hidden') ? null : {
+            var review = $('#reminder-review').prop('hidden') ? null : $.extend(birthdayValues(form), {
                 phrase: $('#review-phrase').val(),
                 start: $('#review-start').val(),
                 end: $('#review-end:enabled').val() || '',
-                annual: $('#review-annual').is(':checked') ? 1 : 0,
-                subject: $('#review-subject:enabled').val() || ''
-            };
+                annual: $('#review-annual').is(':checked') ? 1 : 0
+            });
             form.addClass('is-loading');
             $('#prompt').prop('readonly', true);
             $.ajax({
@@ -576,21 +696,29 @@
                     action: 'add_gpt_reminder',
                     nonce: $('#fogbrain_nonce').val(),
                     review: review,
+                    allow_duplicate: form.data('duplicate') === true ? 1 : 0,
                     prompt: prompt,
                     note: note,
                     public: public,
                     tag: tag
                 }),
                 success: function (response) {
+                    if (response?.duplicate && window.confirm('This event and date already exist. Add another copy?')) {
+                        setTimeout(function() {
+                            form.data('duplicate',true).trigger('submit').removeData('duplicate');
+                        },0);
+                        return;
+                    }
                     if (response && response.preview) {
                         var draft = response.preview;
                         $('#review-phrase').val(draft.phrase);
                         $('#review-start').val(draft.start);
                         $('#review-end').val(draft.end);
-                        $('#review-subject').val(draft.subject);
+                        setReviewBirthday(draft.subject);
                         $('#review-annual').prop('checked', !!draft.annual).trigger('change');
                         $('#reminder-review').prop('hidden', false).find('[role=status]').text(draft.notice || 'Check the event and dates before saving.');
                         form.find(':submit').val('Save Reminder');
+                        suggestCategory();
                         $('#review-phrase').trigger('focus');
                         return;
                     }
@@ -609,6 +737,8 @@
                     $('.noreminders').hide();
                     form.find('.email-options input').prop('checked', false);
                     resetReminderReview();
+                    $('#reminder-search').val('');
+                    $('#undo-reminders,#search-result').empty();
                     $('.reminders').html(response.reminders).find('.reminder').addClass('showing-reminder');
                     checkForEmptyDetails();
                 },
@@ -634,24 +764,28 @@
     });
 
 
+    function filterReminders() {
+        var tag = $('.tag-btn.is-active').attr('data-tag') || 'All';
+        var query = ($('#reminder-search').val() || '').toLowerCase().trim();
+        var matches = 0;
+        $('.all-reminders .reminder[data-id]').each(function() {
+            var row = $(this);
+            var category = row.attr('data-tag');
+            var text = row.find('.phrase,.note,.detail-date').map(function(){ return $(this).text(); }).get().join(' ') + ' ' + category;
+            var inGroup = tag === 'All' || (tag === 'Upcoming' ? row.attr('data-upcoming') === 'true' : tag === category);
+            var visible = inGroup && text.toLowerCase().includes(query);
+            row.toggleClass('hidden-reminder',!visible).toggleClass('showing-reminder',visible);
+            if (visible) matches++;
+        });
+        $('#search-result').text(query && !matches ? 'No matching reminders.' : '');
+    }
+    $(document).on('input','#reminder-search',filterReminders);
     $(document).on('click','.tag-btn', function() {
-        var tag = $(this).attr('data-tag');
-        if(tag == 'All') {
-            $('.hidden-reminder').removeClass('hidden-reminder').addClass('showing-reminder');
-            $('.is-active').removeClass('is-active');
-        } else if(tag == 'Upcoming') {
-            $('.is-active').removeClass('is-active');
-            $(this).addClass('is-active');
-            $('.reminder').not('[data-upcoming="true"]').removeClass('showing-reminder').addClass('hidden-reminder');
-            $('.reminder[data-upcoming="true"]').removeClass('hidden-reminder').addClass('showing-reminder');
-        } else {
-            $('.is-active').removeClass('is-active');
-            $(this).addClass('is-active');
-            $('.reminder').not('[data-tag="'+tag+'"]').removeClass('showing-reminder').addClass('hidden-reminder');
-            $('.reminder[data-tag="'+tag+'"]').removeClass('hidden-reminder').addClass('showing-reminder');
-        }
+        if ($('.reminder-summary').hasClass('is-editing')) return;
+        $('.tag-btn').removeClass('is-active');
+        $(this).addClass('is-active');
+        filterReminders();
     });
-
 
     var availableTags = [
         "Accomplishments",
@@ -781,6 +915,7 @@
             url: site_js.ajax_url,
             type: 'post',
             data: {
+                nonce: site_js.profile_nonce,
                 'action': 'delete_account_email'
             }, success: function( data ) {
                 $('#delete-request-confirmation').html('We&rsquo;re sorry to see you go! Please check your email for the confirmation link.')

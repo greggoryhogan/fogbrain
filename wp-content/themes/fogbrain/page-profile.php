@@ -28,7 +28,7 @@
                         <div class="flex-1">
                             <label>Profile Photo <div class="delete-profile-photo <?php if($has_image) echo 'is-active'; ?>">Remove</div></label>
                             <div class="desc">Displayed on your reminders page</div>
-                            <input type="file" value="<?php echo $current_user->display_name; ?>" id="avatar" data-cont="#profile_image" data-name="" />
+                            <input type="file" value="<?php echo esc_attr($current_user->display_name); ?>" id="avatar" data-cont="#profile_image" data-name="" />
                             <input type="hidden" value="<?php echo $saved_profile_img_id; ?>" id="profile_image_id" />
                         </div>
                     
@@ -37,12 +37,12 @@
                 <div class="profile-field">
                     <label>Name</label>
                     <div class="desc">The display name for your page</div>
-                    <input type="text" value="<?php echo $current_user->display_name; ?>" id="name" />
+                    <input type="text" value="<?php echo esc_attr($current_user->display_name); ?>" id="name" />
                 </div>
                 <div class="profile-field">
                     <label>Email</label>
                     <div class="desc">Login emails will be sent to this email</div>
-                    <input type="text" value="<?php echo $current_user->user_email; ?>" id="email" />
+                    <input type="text" value="<?php echo esc_attr($current_user->user_email); ?>" id="email" />
                     <div class="action-error email-error"></div>
                 </div>
                 <div class="profile-field">
@@ -60,9 +60,18 @@
                     <div class="desc">If you want to make your page public and share your reminders, set the code here. 
                         Anyone with this code can access your reminders. 
                         <br><em>Leaving the code blank will keep your page private.</em>
-                        <br><span class="desktop-only"><?php echo get_bloginfo('url'); ?></span><span>/u/</span><span class="update-page-name-desc"><?php echo $profile_page->post_name; ?></span><span>/share/</span><span class="update-share-name"><?php echo get_post_meta($profile_page_id,'share_code',true); ?></div>
-                    <input type="text" value="<?php echo get_post_meta($profile_page_id,'share_code',true) ?>" id="share-code" />
+                        <br><span class="desktop-only"><?php echo get_bloginfo('url'); ?></span><span>/u/</span><span class="update-page-name-desc"><?php echo $profile_page->post_name; ?></span><span>/share/</span><span class="update-share-name"><?php echo esc_html(get_post_meta($profile_page_id,'share_code',true)); ?></span></div>
+                    <input type="text" value="<?php echo esc_attr(get_post_meta($profile_page_id,'share_code',true)) ?>" id="share-code" />
                     <div class="action-error share-code-error"></div>
+                </div>
+                <div class="profile-field">
+                    <label for="delivery-hour">Reminder email time</label>
+                    <select id="delivery-hour">
+                    <?php for ($hour=0; $hour<24; $hour++) { ?>
+                        <option value="<?php echo $hour; ?>" <?php selected(fogbrain_delivery_hour($current_user->ID),$hour); ?>><?php echo gmdate('g a',$hour*3600); ?></option>
+                    <?php } ?>
+                    </select>
+                    <div class="desc">Alerts run at the next scheduled check after this hour in your timezone.</div>
                 </div>
                 <div class="profile-field">
                     <label>Time Zone</label>
@@ -90,6 +99,17 @@
                 </div>
                 <input type="submit" id="save-profile" value="Save Profile"  class="big-link" onclick="gtag('event','update_profile');" />
             </form>
+            <section class="fog-tools">
+                <h2>Export reminders</h2>
+                <p>These downloads include private reminders, notes and original wording. Keep them somewhere safe.</p>
+                <?php foreach (['json','csv'] as $format) {
+                    $url = wp_nonce_url(add_query_arg('fog_export',$format,get_permalink()), 'fog_export');
+                    echo '<a class="fog-button" href="'.$url.'">Download '.strtoupper($format).'</a> ';
+                } ?>
+                <details><summary>Recent notification history</summary>
+                    <?php echo fogbrain_history($current_user->ID, $profile_page_id); ?>
+                </details>
+            </section>
 
             <div class="danger-zone gray-bg">
                 <h3>Danger Zone</h3>

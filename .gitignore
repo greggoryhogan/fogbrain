@@ -9,6 +9,11 @@
 #
 # based on https://gist.github.com/jdbartlett/444295
 /*
+!/.github/
+/.github/*
+!/.github/workflows/
+/.github/workflows/*
+!/.github/workflows/wordpress-cron.yml
 !.gitignore
 #favicon.ico
 #!wp-config.php

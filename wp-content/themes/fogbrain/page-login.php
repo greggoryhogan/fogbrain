@@ -28,7 +28,7 @@
                 <p>A code has been sent to your email, <span id="emailsentto"></span>.<br><span class="backtologin has-cursor">Make a mistake entering your email?</span></p>
                 <p>P.S. We&rsquo;re new, check your spam folder.</p>
                 <form id="login-code" class="flex">
-                    <input type="text" value="<?php echo $login_code; ?>" placeholder="000000" id="login-code-input" autocomplete="off" />
+                    <input type="text" value="<?php echo esc_attr($login_code); ?>" placeholder="000000" id="login-code-input" autocomplete="off" />
                     <input type="submit" value="Enter" class="big-link" onclick="gtag('event','login_code');" />
                 </form>
                 <div class="action-errors"></div>
