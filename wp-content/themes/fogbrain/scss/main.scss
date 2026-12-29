@@ -1289,3 +1289,43 @@ pre {
     margin-left: 3px;
     font-size: .95em;
 }
+.reminder-form.is-active:has(#reminder-review:not([hidden])) {
+    max-height: none;
+}
+#reminder-review {
+    min-width: 0;
+    margin: 12px 0 20px;
+    padding: 16px;
+    border: 1px solid currentColor;
+    border-radius: 10px;
+}
+#reminder-review legend { padding: 0 6px; font-weight: bold; }
+#reminder-review label { display: block; flex: 1; min-width: 0; }
+#reminder-review .reminder-fields { gap: 12px; }
+#reminder-review input[type="text"] { display: block; margin-top: 5px; }
+#reminder-review input:disabled { opacity: .5; }
+
+.reminder-summary .email-options {
+    border: 0;
+    margin: 12px 0;
+    padding: 0;
+    min-width: 0;
+    font-size: 16px;
+}
+.reminder-summary .email-options legend { padding: 0; font-size: inherit; font-weight: 600; }
+.reminder-summary .email-options label { display: inline-block; margin: 6px 20px 0 0; cursor: pointer; }
+.reminder-summary .email-options input { accent-color: #ff5400; }
+.reminder-summary .email-options:focus-within { outline: 2px solid #fefe00; outline-offset: 5px; }
+
+.reminder-summary .send-test-email {
+    background: #ff5400;
+    color: #09262d;
+    border: 0;
+    border-radius: 7px;
+    padding: 6px 12px;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+.reminder-summary .send-test-email:disabled { opacity: .65; cursor: wait; }
+.reminder-summary .test-email-status:not(:empty) { margin-top: 8px; }

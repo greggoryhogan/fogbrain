@@ -431,29 +431,88 @@
         });
     });
 
+    $(document).on('click', '.is-editing .send-test-email', function () {
+        var button = $(this);
+        var row = button.closest('.reminder');
+        var status = button.siblings('.test-email-status');
+        button.prop('disabled', true);
+        status.text('Sending test…');
+        $.ajax({
+            url: site_js.ajax_url,
+            method: 'POST',
+            dataType: 'json',
+            data: {
+                action: 'fogbrain_test_email',
+                nonce: $('#fogbrain_nonce').val(),
+                id: row.attr('data-id'),
+                token: row.attr('data-token')
+            }
+        }).done(function (response) {
+            status.text(response.data || 'Could not confirm the test email.');
+        }).fail(function (xhr) {
+            status.text(xhr.responseJSON?.data || 'Could not confirm the test email. Check your inbox before retrying.');
+        }).always(function () {
+            button.prop('disabled', false);
+        });
+    });
+
+    function emailPreferences(container) {
+        return {
+            email_7: container.find('.email-7').is(':checked') ? 1 : 0,
+            email_1: container.find('.email-1').is(':checked') ? 1 : 0
+        };
+    }
+
+    if (/^#notifications-[a-f0-9-]+$/.test(location.hash)) {
+        var settings = $(document.getElementById(location.hash.slice(1)));
+        if (settings.length) {
+            $('.edit-reminders').trigger('click');
+            settings.find('input').first().trigger('focus');
+            settings[0].scrollIntoView({block: 'center'});
+        }
+    }
+
     $(document).on('click','.done-editing',function() {
+        if ($('.done-editing').attr('aria-busy') === 'true') return;
+        $('.done-editing').attr('aria-busy','true');
+        $('.edit-save-error').remove();
         $( '.reminder-summary .reminders .all-reminders' ).sortable('disable');
         $('.tag').autocomplete({source: []});
+        function editError(message) {
+            $('.all-reminders').sortable('enable');
+            $('<div class="edit-save-error error-notice is-active" role="alert"></div>')
+                .text(message).insertAfter('.done-editing').filter(':visible').first().get(0)?.scrollIntoView();
+        }
         var save = [];
         $( '.reminder-summary .reminder').each(function() {
             if(!$(this).hasClass('to-be-removed')) {
                 var public = $(this).find('.public-val').is(':checked');
-                save.push({
+                save.push($.extend(emailPreferences($(this)), {
+                    token: $(this).attr('data-token'),
                     id : $(this).attr('data-id'),
                     tag : $(this).find('.tag').val(),
                     note : $(this).find('.note').text(),
                     public : public
-                });
+                }));
             }
         });
         $.ajax({
             url: site_js.ajax_url,
             type: 'post',
             data: {
-                'action': 'update_reminder_categories',
-                'save' : save,
-            }, success: function( data ) {
-                response = JSON.parse(data);
+                action: 'update_reminder_categories',
+                nonce: $('#fogbrain_nonce').val(),
+                count: save.length,
+                save: save
+            },
+            dataType: 'json',
+            complete: function () { $('.done-editing').removeAttr('aria-busy'); },
+            error: function () { editError('Could not save changes. Refresh and try again.'); },
+            success: function(response) {
+                if (!response || !response.reminders) {
+                    editError(response && response.message || 'Could not save changes.');
+                    return;
+                }
                 $('.reminders').html(response.reminders);
                 $( '.reminder-summary' ).removeClass('is-editing');
                 $( '.reminders .reminder').each(function() {
@@ -476,52 +535,96 @@
     });
 
 
-    //chatgpt reminder form
+    function resetReminderReview() {
+        $('#reminder-review').prop('hidden', true);
+        $('#reminder-form :submit').val('Add Reminder');
+    }
+    $(document).on('input', '#prompt', resetReminderReview);
+    $(document).on('change', '#review-annual', function () {
+        $('#review-end, #review-subject').prop('disabled', this.checked);
+    });
+
     $(document).on('submit','#reminder-form',function(e) {
         e.preventDefault();
-        $('#reminder-form .error-notice').remove();
-        var prompt = $('#prompt').val();
+        var form = $(this);
+        if (form.hasClass('is-loading')) return;
+        form.find('.error-notice').remove();
+        function showError(message) {
+            $('<div class="error-notice is-active" role="alert"></div>').text(message).prependTo(form);
+        }
+        var prompt = $('#prompt').val().trim();
         var note = $('#note').val();
         var tag = $('#tag').val();
         var public = $("#public").is(':checked');
         if(prompt == '') {
-            $('#reminder-form').prepend('<div class="error-notice is-active">Please provide a reminder.</div>');
+            showError('Please provide a reminder.');
         } else {
-            $('#reminder-form').addClass('is-loading')
+            var review = $('#reminder-review').prop('hidden') ? null : {
+                phrase: $('#review-phrase').val(),
+                start: $('#review-start').val(),
+                end: $('#review-end:enabled').val() || '',
+                annual: $('#review-annual').is(':checked') ? 1 : 0,
+                subject: $('#review-subject:enabled').val() || ''
+            };
+            form.addClass('is-loading');
+            $('#prompt').prop('readonly', true);
             $.ajax({
                 url: site_js.ajax_url,
-                type: 'post',
-                data: {
-                    'action': 'add_gpt_reminder',
-                    'prompt' : prompt,
-                    'note' : note,
-                    'public' : public,
-                    'tag' : tag
-                    
-                }, success: function( data ) {
-                    response = JSON.parse(data);
-                    $('#reminder-form').removeClass('is-loading')
-                    if(response.error == 1) {
-                        console.log(response);
-                        $('#reminder-form').prepend('<div class="error-notice is-active">'+response.message+'</div>');
-                        $('#reminder-form').prepend('<div class="error-notice is-active">There was an error adding your reminder. Please try again.</div>');
-                        
-                    } else {
-                        $('.reminder-form').removeClass('is-active');
-                        $('#add-reminder').text('Add Reminder');
-                        $('.edit-reminders').show();
-                        $('#prompt').val('');
-                        $('#note').val('');
-                        $('#tag').val('');
-                        $( "#public" ).prop( "checked", false );
-                        $('.noreminders').hide();
-                        $('.reminders .all-reminders').append(response.reminder);
-                        //console.log(response);
-                        $('.reminders .reminder:last-of-type').addClass('showing-reminder');
-                        checkForEmptyDetails();
+                method: 'POST',
+                dataType: 'json', // <-- let jQuery parse JSON for you
+                data: $.extend(emailPreferences(form), {
+                    action: 'add_gpt_reminder',
+                    nonce: $('#fogbrain_nonce').val(),
+                    review: review,
+                    prompt: prompt,
+                    note: note,
+                    public: public,
+                    tag: tag
+                }),
+                success: function (response) {
+                    if (response && response.preview) {
+                        var draft = response.preview;
+                        $('#review-phrase').val(draft.phrase);
+                        $('#review-start').val(draft.start);
+                        $('#review-end').val(draft.end);
+                        $('#review-subject').val(draft.subject);
+                        $('#review-annual').prop('checked', !!draft.annual).trigger('change');
+                        $('#reminder-review').prop('hidden', false).find('[role=status]').text(draft.notice || 'Check the event and dates before saving.');
+                        form.find(':submit').val('Save Reminder');
+                        $('#review-phrase').trigger('focus');
+                        return;
                     }
+                    if (!response || response.error !== 0 || !response.reminders) {
+                        showError((response && response.message) || 'Could not confirm the save. Refresh before retrying.');
+                        return;
+                    }
+
+                    $('.reminder-form').removeClass('is-active');
+                    $('#add-reminder').text('Add Reminder');
+                    $('.edit-reminders').show();
+                    $('#prompt').val('');
+                    $('#note').val('');
+                    $('#tag').val('');
+                    $('#public').prop('checked', false);
+                    $('.noreminders').hide();
+                    form.find('.email-options input').prop('checked', false);
+                    resetReminderReview();
+                    $('.reminders').html(response.reminders).find('.reminder').addClass('showing-reminder');
+                    checkForEmptyDetails();
+                },
+                timeout: 35000,
+                error: function (xhr, status) {
+                    var message = xhr.responseJSON && xhr.responseJSON.message;
+                    if (!message && status === 'timeout') message = 'The request timed out. Refresh before retrying.';
+                    if (!message && !xhr.status) message = 'Connection lost. Check your connection and refresh before retrying.';
+                    showError(message || 'Could not confirm the save (HTTP ' + xhr.status + '). Refresh before retrying.');
+                },
+                complete: function () {
+                    $('#prompt').prop('readonly', false);
+                    form.removeClass('is-loading');
                 }
             });
+
         }
        
     });
