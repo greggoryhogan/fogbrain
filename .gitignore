@@ -15,6 +15,7 @@
 /.github/workflows/*
 !/.github/workflows/wordpress-cron.yml
 !.gitignore
+!/README.md
 #favicon.ico
 #!wp-config.php
 !wp-content
