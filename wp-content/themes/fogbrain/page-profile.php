@@ -65,7 +65,7 @@
                     <div class="action-error share-code-error"></div>
                 </div>
                 <div class="profile-field">
-                    <label for="delivery-hour">Reminder email time</label>
+                    <label for="delivery-hour">Reminder delivery time</label>
                     <select id="delivery-hour">
                     <?php for ($hour=0; $hour<24; $hour++) { ?>
                         <option value="<?php echo $hour; ?>" <?php selected(fogbrain_delivery_hour($current_user->ID),$hour); ?>><?php echo gmdate('g a',$hour*3600); ?></option>
@@ -99,6 +99,7 @@
                 </div>
                 <input type="submit" id="save-profile" value="Save Profile"  class="big-link" onclick="gtag('event','update_profile');" />
             </form>
+            <?php fogbrain_push_panel(); ?>
             <section class="fog-tools">
                 <h2>Export reminders</h2>
                 <p>These downloads include private reminders, notes and original wording. Keep them somewhere safe.</p>

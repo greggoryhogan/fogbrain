@@ -1386,3 +1386,15 @@ pre {
 .birthday-fields label { display: block; margin: 8px 0; cursor: pointer; }
 .birthday-options { padding-left: 16px; border-left: 3px solid #fefe00; }
 .birthday-options p { font-size: 15px; }
+
+.reminder-summary .email-options table { width:100%; max-width:420px; border-collapse:collapse; color:#fff; }
+.reminder-summary .email-options th, .reminder-summary .email-options td { padding:6px 8px; text-align:center; }
+.reminder-summary .email-options th:first-child { text-align:left; padding-left:0; }
+.reminder-summary .email-options tbody th { font-weight:400; }
+.reminder-summary .email-options tbody tr { border-top:1px solid #50a6a6; }
+.reminder-summary .email-options input[type=checkbox] { width:19px; height:19px; cursor:pointer; vertical-align:middle; }
+.reminder-summary .email-options small { display:block; margin:8px 0; font-size:14px; }
+.reminder-summary .email-options small a { color:white; text-decoration:underline; }
+.reminder-summary .reminder:target { outline:2px solid #fefe00; outline-offset:6px; border-radius:6px; }
+#push-panel [hidden] { display:none; }
+#push-panel button:disabled { opacity:.65; }

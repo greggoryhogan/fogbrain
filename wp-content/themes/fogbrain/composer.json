@@ -1,0 +1,8 @@
+{
+    "name": "fogbrain/theme",
+    "description": "Web Push delivery for Fog Brain",
+    "license": "GPL-3.0-only",
+    "type": "wordpress-theme",
+    "require": { "minishlink/web-push": "^11.0", "guzzlehttp/guzzle": "^7.9" },
+    "config": { "platform": { "php": "8.2.0" }, "allow-plugins": false }
+}

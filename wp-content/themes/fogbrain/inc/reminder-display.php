@@ -66,14 +66,15 @@ function process_gpt_reminders($reminders, $author_id = null) {
 				} else {
 					$data_upcoming = "false";
 				}
-				$token = $is_my_page ? ' data-token="'.esc_attr(fogbrain_row_token($reminder)).'"' : '';
+				$anchor = $is_my_page ? ' id="reminder-'.esc_attr($reminder['email_id'] ?? fogbrain_row_token($reminder)).'"' : '';
+				$token = $is_my_page ? $anchor.' data-token="'.esc_attr(fogbrain_row_token($reminder)).'"' : '';
 				$reminders_html .= '<div class="reminder"'.$token.' data-id="'.$index.'" data-tag="'.esc_attr($tag).'" data-upcoming="'.$data_upcoming.'">';
 					if($is_my_page) {
 						$reminders_html .= '<div class="handle"></div>';
 					}
 					$reminders_html .= '<div class="reminder-content">';
 						if ($is_my_page && fogbrain_alerts_enabled($reminder)) {
-							$reminders_html .= '<span class="alert-bell" role="img" aria-label="Email alerts on" title="Email alerts on"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></span>';
+							$reminders_html .= '<span class="alert-bell" role="img" aria-label="Notifications on" title="Notifications on"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></span>';
 						}
 						$reminders_html .= process_gpt_reminder($reminder, $timezone, $is_my_page);
 						if ($is_my_page) {
@@ -301,10 +302,9 @@ function process_gpt_reminder($reminder, $timezone = false, $is_my_page = false)
 
 	// Compute durations
 	$span_or_elapsed = $hasRange ? $start->diff($end) : $start->diff($now);
-	$sobriety = strcasecmp($reminder['tag'] ?? '', 'Sobriety') === 0
-		|| preg_match('/^I (?:got|have been) sober[.]?$/i', trim($reminder['phrase'] ?? ''));
+	$sobriety = fogbrain_sobriety($reminder);
 	$time = $sobriety && $info1['has_day'] && (!$hasRange || $info2['has_day']) && empty($reminder['annual'])
-		? fogbrain_sobriety_duration($span_or_elapsed)
+		? fogbrain_sobriety_duration($start, $end ?? $now)
 		: get_timespan($span_or_elapsed, $reminder);
 	if (!$info1['month'] && (!$hasRange || !$info2['month'])) {
 		$years = abs((int)($end ?: $now)->format('Y') - (int)$info1['year']);
@@ -409,23 +409,31 @@ function process_gpt_reminder($reminder, $timezone = false, $is_my_page = false)
 }
 
 
-function fogbrain_sobriety_duration(DateInterval $elapsed) {
-	if ($elapsed->y >= 1) {
-		return $elapsed->y . ($elapsed->y === 1 ? ' year' : ' years');
+function fogbrain_sobriety_duration(DateTimeImmutable $start, DateTimeImmutable $end) {
+	if ($end < $start) [$start, $end] = [$end, $start];
+	$days = $start->diff($end)->days;
+	if ($days <= 7) return $days . ($days === 1 ? ' day' : ' days');
+
+	// Count from the original date, clipping a 29th–31st to a shorter month's last day.
+	$months = 12 * ($end->format('Y') - $start->format('Y')) + $end->format('n') - $start->format('n');
+	$anchor = $end->modify('first day of this month');
+	if ($end->format('j') < min($start->format('j'), $end->format('t'))) {
+		$months--;
+		$anchor = $anchor->modify('-1 month');
+	}
+	if ($months >= 12) {
+		$years = intdiv($months, 12);
+		return $years . ($years === 1 ? ' year' : ' years');
 	}
 
-	$days = $elapsed->days;
-	if ($days <= 7) {
-		return $days . ($days === 1 ? ' day' : ' days');
+	$offset = min($start->format('j'), $anchor->format('t')) - 1;
+	$days = $anchor->modify("+$offset days")->diff($end)->days;
+	$parts = [];
+	foreach (['month'=>$months, 'week'=>intdiv($days, 7), 'day'=>$days % 7] as $unit=>$count) {
+		if ($count) $parts[] = $count.' '.$unit.($count === 1 ? '' : 's');
 	}
-
-	$weeks = intdiv($days, 7);
-	$remaining = $days % 7;
-	$duration = $weeks . ($weeks === 1 ? ' week' : ' weeks');
-	if ($remaining) {
-		$duration .= ' and ' . $remaining . ($remaining === 1 ? ' day' : ' days');
-	}
-	return $duration;
+	$last = array_pop($parts);
+	return $parts ? implode(', ', $parts).' and '.$last : $last;
 }
 
 function get_timespan($time_calulation, $reminder) {

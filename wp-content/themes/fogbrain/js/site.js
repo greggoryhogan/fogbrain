@@ -452,6 +452,8 @@
     $(document).on('click', '.is-editing .send-test-email', function () {
         var button = $(this);
         var row = button.closest('.reminder');
+        var push = button.hasClass('send-test-push');
+        if (push && !window.confirm('Send this saved reminder and its notes to all your enabled devices?')) return;
         var status = button.siblings('.test-email-status');
         button.prop('disabled', true);
         status.text('Sending test…');
@@ -460,27 +462,56 @@
             method: 'POST',
             dataType: 'json',
             data: {
-                action: 'fogbrain_test_email',
+                action: push ? 'fogbrain_test_push' : 'fogbrain_test_email',
                 nonce: $('#fogbrain_nonce').val(),
                 id: row.attr('data-id'),
                 token: row.attr('data-token')
             }
         }).done(function (response) {
-            status.text(response.data || 'Could not confirm the test email.');
+            status.text(response.data || 'Could not confirm the test alert.');
         }).fail(function (xhr) {
-            status.text(xhr.responseJSON?.data || 'Could not confirm the test email. Check your inbox before retrying.');
+            status.text(xhr.responseJSON?.data || 'Could not confirm the test alert. Check before retrying.');
         }).always(function () {
             button.prop('disabled', false);
         });
     });
 
-    function emailPreferences(container) {
-        return {
-            email_0: container.find('.email-0').is(':checked') ? 1 : 0,
-            email_7: container.find('.email-7').is(':checked') ? 1 : 0,
-            email_1: container.find('.email-1').is(':checked') ? 1 : 0
-        };
+    function updateWeekly(container) {
+        var row = container.is('.reminder');
+        var tag = container.find(row ? '.tag' : '#tag').val() || '';
+        var phrase = row ? container.find('[data-field=phrase]').val()
+            : ($('#reminder-review').prop('hidden') ? $('#prompt').val() : $('#review-phrase').val());
+        var sober = tag.trim().toLowerCase() === 'sobriety' || /\b(sober|sobriety)\b/i.test(phrase);
+        container.find('.sober-week').prop('hidden', !sober);
     }
+
+    $(document).on('input change', '#prompt,#review-phrase,#tag,.reminder .tag,.row-editor [data-field=phrase]', function() {
+        updateWeekly($(this).closest('#reminder-form,.reminder'));
+    });
+
+    function notificationPreferences(container) {
+        updateWeekly(container);
+        var prefs = {};
+        ['email','push'].forEach(function(channel) {
+            ['7','1','0','weekly'].forEach(function(kind) {
+                var input = container.find('.'+channel+'-'+kind);
+                prefs[channel+'_'+kind] = input.is(':checked') && !input.closest('[hidden]').length ? 1 : 0;
+            });
+        });
+        return prefs;
+    }
+
+    function showPushReminder() {
+        if (!/^#reminder-[a-f0-9-]+$/.test(location.hash)) return;
+        var target = document.getElementById(location.hash.slice(1));
+        if (!target) return;
+        $('#reminder-search').val('');
+        $('.tag-btn').removeClass('is-active');
+        filterReminders();
+        target.scrollIntoView({block:'center'});
+    }
+    window.addEventListener('hashchange', showPushReminder);
+    showPushReminder();
 
     if (/^#notifications-[a-f0-9-]+$/.test(location.hash)) {
         var settings = $(document.getElementById(location.hash.slice(1)));
@@ -568,7 +599,7 @@
         $( '.reminder-summary .reminder').each(function() {
             if(!$(this).hasClass('to-be-removed')) {
                 var public = $(this).find('.public-val').is(':checked');
-                save.push($.extend(emailPreferences($(this)), {
+                save.push($.extend(notificationPreferences($(this)), {
                     draft: changedEvent($(this)),
                     token: $(this).attr('data-token'),
                     id : $(this).attr('data-id'),
@@ -628,6 +659,7 @@
 
 
     function suggestCategory() {
+        updateWeekly($('#reminder-form'));
         var text = $('#prompt').val() + ' ' + ($('#reminder-review').prop('hidden') ? '' : $('#review-phrase').val());
         var match = Object.entries(site_js.categories).find(function(pair) {
             return new RegExp('\\b(' + pair[1] + ')\\b','i').test(text);
@@ -653,7 +685,7 @@
         $('#prompt').prop('hidden',true);
         $('#reminder-review').prop('hidden',false).find('[role=status]').text('Manual entry · No AI request');
         $('#reminder-form :submit').val('Save Reminder');
-        $('#review-phrase').trigger('focus');
+        $('#review-phrase').trigger('input').trigger('focus');
     });
 
     function resetReminderReview() {
@@ -692,7 +724,7 @@
                 url: site_js.ajax_url,
                 method: 'POST',
                 dataType: 'json', // <-- let jQuery parse JSON for you
-                data: $.extend(emailPreferences(form), {
+                data: $.extend(notificationPreferences(form), {
                     action: 'add_gpt_reminder',
                     nonce: $('#fogbrain_nonce').val(),
                     review: review,
@@ -719,7 +751,7 @@
                         $('#reminder-review').prop('hidden', false).find('[role=status]').text(draft.notice || 'Check the event and dates before saving.');
                         form.find(':submit').val('Save Reminder');
                         suggestCategory();
-                        $('#review-phrase').trigger('focus');
+                        $('#review-phrase').trigger('input').trigger('focus');
                         return;
                     }
                     if (!response || response.error !== 0 || !response.reminders) {
@@ -819,7 +851,7 @@
             },
             select: function(event, ui) {
                 // Clear the input field
-                $(this).val( ui.item.value );
+                $(this).val(ui.item.value).trigger('change');
                 if ($(this).hasClass('ui-autocomplete-input')) {
                     $(this).autocomplete('destroy')
                 }
@@ -843,7 +875,7 @@
             },
             select: function(event, ui) {
                 // Clear the input field
-                $(this).val( ui.item.value );
+                $(this).val(ui.item.value).trigger('change');
                 if ($(this).hasClass('ui-autocomplete-input')) {
                     $(this).autocomplete('destroy')
                 }
@@ -869,7 +901,7 @@
             },
             select: function(event, ui) {
                 // Clear the input field
-                $(this).val( ui.item.value );
+                $(this).val(ui.item.value).trigger('change');
                 if ($(this).hasClass('ui-autocomplete-input')) {
                     $(this).autocomplete('destroy')
                 }
@@ -893,7 +925,7 @@
             },
             select: function(event, ui) {
                 // Clear the input field
-                $(this).val( ui.item.value );
+                $(this).val(ui.item.value).trigger('change');
                 if ($(this).hasClass('ui-autocomplete-input')) {
                     $(this).autocomplete('destroy')
                 }

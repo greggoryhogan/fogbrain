@@ -37,7 +37,7 @@ function fogbrain_export() {
 
 function fogbrain_write_csv($file, $rows) {
 	$fields = ['phrase','original','date','date_text','date_precision','date_2','date_text_2','annual',
-		'is_birthday','primary_subject','about_me','tag','note','public','email_7','email_1','email_0'];
+		'is_birthday','primary_subject','about_me','tag','note','public','email_7','email_1','email_0','email_weekly','push_7','push_1','push_0','push_weekly'];
 	fputcsv($file, $fields, ',', '"', '');
 	foreach ($rows as $row) {
 		$values = [];

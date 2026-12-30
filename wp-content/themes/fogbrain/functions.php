@@ -229,6 +229,7 @@ function add_version_query_var($query_vars) {
 
 require_once __DIR__.'/inc/utilities.php';
 require_once __DIR__.'/inc/editor.php';
+require_once __DIR__.'/inc/reminder-push.php';
 require_once __DIR__.'/inc/reminder-emails.php';
 
 require_once __DIR__.'/inc/authentication.php';
