@@ -81,7 +81,7 @@ function fogbrain_device() {
 	if ($action === 'status') wp_send_json_success($enabled);
 	if ($action === 'test' && $enabled) {
 		if (fogbrain_throttled('push-test',$user,6)) wp_send_json_error('Please wait before testing again.',429);
-		$result = fogbrain_push_send($record, ['title'=>'Fog Brain','body'=>'Test notification · This device is ready for reminders.','url'=>get_permalink($profile)]);
+		$result = fogbrain_push_send($record, ['title'=>'Test notification','body'=>'This device is ready for reminders.','url'=>get_permalink($profile)]);
 		if ($result === 'expired') {
 			unset($devices[$id]);
 			update_user_meta($user,'_fog_push_devices',$devices);
@@ -130,7 +130,7 @@ function fogbrain_push_payload($item,$event,$kind,$profile) {
 	}
 	$note = trim(wp_strip_all_tags($item['note'] ?? ''));
 	return [
-		'title'=>'Fog Brain · '.$when,
+		'title'=>$when,
 		'body'=>$title."\n".$event->format('l, F j, Y').($note !== '' ? "\n".$note : ''),
 		'url'=>get_permalink($profile).'#reminder-'.($item['email_id'] ?? fogbrain_row_token($item))
 	];

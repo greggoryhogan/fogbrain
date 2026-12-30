@@ -93,7 +93,10 @@ function fogbrain_next_alert($item, $user, $now) {
 }
 
 function fogbrain_email_controls($reminder = []) {
-	$html = '<fieldset class="email-options"><legend>Notifications</legend><table><thead><tr><th>Timing</th><th>Email</th><th>Push</th></tr></thead><tbody>';
+	$html = $reminder
+		? '<details class="email-options"><summary>Notifications</summary>'
+		: '<fieldset class="email-options"><legend>Notifications</legend>';
+	$html .= '<table><thead><tr><th>Timing</th><th>Email</th><th>Push</th></tr></thead><tbody>';
 	foreach (fogbrain_alert_types() as $kind=>$label) {
 		$weekly = $kind === 'weekly';
 		$html .= '<tr'.($weekly ? ' class="sober-week"'.(fogbrain_sobriety($reminder) ? '' : ' hidden') : '').'><th scope="row">'.$label.'</th>';
@@ -107,19 +110,10 @@ function fogbrain_email_controls($reminder = []) {
 	if (!fogbrain_devices(get_current_user_id())) {
 		$html .= '<small>For push alerts, enable this device in <a href="'.esc_url(home_url('/profile/#push-panel')).'">Profile</a>.</small>';
 	}
-	if ($reminder && fogbrain_alerts_enabled($reminder)) {
-		$user = get_current_user_id();
-		$now = new DateTimeImmutable('now', fogbrain_zone($user));
-		$next = fogbrain_next_alert($reminder, $user, $now);
-		if ($next) {
-			$when = $next < $now ? 'due today' : $next->format('M j, Y \a\t g a T');
-			$html .= '<div class="next-email">Next saved alert · '.esc_html($when).'</div>';
-		}
-	}
 	if ($reminder && fogbrain_email_date($reminder) && current_user_can('manage_options')) {
 		$html .= '<button type="button" class="send-test-email">Send Test Email</button> <button type="button" class="send-test-email send-test-push">Send Test Push</button><div role="status" class="test-email-status"></div>';
 	}
-	return $html.'</fieldset>';
+	return $html.($reminder ? '</details>' : '</fieldset>');
 }
 
 function fogbrain_email_preferences(&$reminder, $fields) {

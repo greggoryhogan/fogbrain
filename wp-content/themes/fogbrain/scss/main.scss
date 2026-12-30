@@ -1315,7 +1315,6 @@ pre {
 .reminder-summary .email-options legend { padding: 0; font-size: inherit; font-weight: 600; }
 .reminder-summary .email-options label { display: inline-block; margin: 6px 20px 0 0; cursor: pointer; }
 .reminder-summary .email-options input { accent-color: #ff5400; }
-.reminder-summary .email-options:focus-within { outline: 2px solid #fefe00; outline-offset: 5px; }
 
 .reminder-summary .send-test-email {
     background: #ff5400;
@@ -1395,6 +1394,15 @@ pre {
 .reminder-summary .email-options input[type=checkbox] { width:19px; height:19px; cursor:pointer; vertical-align:middle; }
 .reminder-summary .email-options small { display:block; margin:8px 0; font-size:14px; }
 .reminder-summary .email-options small a { color:white; text-decoration:underline; }
-.reminder-summary .reminder:target { outline:2px solid #fefe00; outline-offset:6px; border-radius:6px; }
 #push-panel [hidden] { display:none; }
 #push-panel button:disabled { opacity:.65; }
+
+/* Keep the installed app free of the WordPress toolbar and its reserved space. */
+@media (display-mode: standalone) {
+    html:root { margin-top: 0 !important; }
+    #wpadminbar { display: none !important; }
+}
+
+.reminder-summary .email-options summary { color: #fff; cursor: pointer; font-weight: 600; line-height: 1.5; }
+.reminder-summary .email-options thead th { white-space: nowrap; }
+.reminder-summary .email-options .send-test-email { margin-bottom: 8px; }

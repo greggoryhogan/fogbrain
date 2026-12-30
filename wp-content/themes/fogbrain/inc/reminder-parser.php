@@ -15,7 +15,7 @@ function fogbrain_interpret($prompt, $today) {
     if (preg_match('/^(.+?\b(?:anniversary|birthday)) (?:is )?(?:on )?([a-z]+ \d{1,2})(?:st|nd|rd|th)?$/i', $text, $m)) {
         return ['phrase' => $m[1], 'start' => $m[2], 'annual' => true] + $base;
     }
-    if (preg_match('/^(.+?) (?:on )?([a-z]+ \d{1,2}(?:st|nd|rd|th)?,? \d{4}|\d{4}-\d\d-\d\d)$/i', $text, $m)) {
+    if (preg_match('/^(.+?) (?:on )?([a-z]+ \d{1,2}(?:st|nd|rd|th)?,? \d{4}|\d{4}-\d\d-\d\d|\d{1,2}\/\d{1,2}\/\d{4})$/i', $text, $m)) {
         $date = fogbrain_date($m[2]);
         $start = $date[1] ?? $m[2];
         if (preg_match('/^I (?:got (?:sober|married|engaged)|moved|graduated|retired)$/i', $m[1])) {
@@ -23,6 +23,11 @@ function fogbrain_interpret($prompt, $today) {
         }
         if (preg_match('/^(.+?) (?:was|were) born$/i', $m[1], $person)) {
             return ['phrase' => $m[1], 'start' => $start, 'subject' => $person[1]] + $base;
+        }
+        // Keep a single explicit date locally, without bypassing the review step.
+        if (($date[0] ?? '') === 'day'
+            && !preg_match('/\b(?:birthday|born|yesterday|today|tomorrow|\d{4})\b|\d{1,2}\/\d{1,2}|\b(?:to|through|until|and|since|from|by)$|[-–—]$/iu', $m[1])) {
+            return ['phrase' => rtrim($m[1], ','), 'start' => $start] + $base;
         }
     }
     $response = get_chat_gpt_response($prompt, $today);

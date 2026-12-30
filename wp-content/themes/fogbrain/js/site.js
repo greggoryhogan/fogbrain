@@ -517,6 +517,7 @@
         var settings = $(document.getElementById(location.hash.slice(1)));
         if (settings.length) {
             $('.edit-reminders').trigger('click');
+            settings.find('details.email-options').prop('open', true);
             settings.find('input').first().trigger('focus');
             settings[0].scrollIntoView({block: 'center'});
         }
