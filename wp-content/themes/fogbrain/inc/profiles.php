@@ -211,11 +211,11 @@ function fog_error_notifications() {
 	if(isset($_GET['access-error'])) {
 		echo '<div class="col-12 col-md-8">';
 			$error = sanitize_text_field($_GET['access-error']);
-			$message = 'You don&rsquo;t have access to that person&rsquo;s reminders.';
+			$message = 'This profile is private.';
 			if($error == 'invalid-code') {
 				$message .= ' If you were given a share code, check with the user to confirm their profile is set to public.';
 			} else {
-				//$message .= ' If you were trying to access your own page, please log in below.';
+				$message .= ' If you were trying to access your own page, please log in below.';
 			}
 			echo '<p class="error-notice">'.$message.'<span class="close-notification"></span></p>';
 		echo '</div>';
