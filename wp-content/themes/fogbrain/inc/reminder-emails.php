@@ -137,18 +137,33 @@ function fogbrain_email_html($reminder, $event, $days, $profile) {
 	$title = esc_html(wp_strip_all_tags($title) ?: 'Your reminder');
 	return <<<HTML
 <!doctype html>
-<html lang="en"><body style="margin:0;background:#ecf5f4;font-family:Arial,sans-serif;color:#09262d">
+<html lang="en"><head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<style>
+:root { color-scheme: light dark; supported-color-schemes: light dark; }
+@media (prefers-color-scheme: dark) {
+  .page { background-color:#102327 !important; }
+  .card { background-color:#19363b !important; }
+  .brand, .settings { color:#88eee6 !important; }
+  .heading { color:#fefe00 !important; }
+  .event { color:#f1faf9 !important; }
+  .detail { color:#c2d9d9 !important; border-color:#507377 !important; }
+  .button { background-color:#ff995e !important; color:#09262d !important; }
+}
+</style></head>
+<body class="page" style="margin:0;background-color:#ecf5f4;font-family:Arial,sans-serif">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;text-align:left">
-<tr><td bgcolor="#007f7f" style="padding:30px;border-radius:18px 18px 0 0">
-<div style="font-size:30px;font-weight:900;line-height:26px;color:#09262d;letter-spacing:-1px">FOG<br>BRAIN</div>
-<p style="margin:32px 0 0;color:#fefe00;font-size:28px;font-weight:bold">$when</p></td></tr>
-<tr><td bgcolor="#ffffff" style="padding:30px;border-radius:0 0 18px 18px">
-<h1 style="margin:0 0 6px;font-size:24px;line-height:1.3;overflow-wrap:anywhere">$title</h1>
-<p style="margin:0 0 24px;font-size:18px;color:#40575c">$date</p>
-<a href="$url" style="display:inline-block;background:#ff5400;padding:14px 20px;border-radius:9px;color:#09262d;font-weight:bold;text-decoration:none">View reminder</a>
-<p style="border-top:1px solid #d6e7e6;padding-top:18px;margin:28px 0 0;font-size:14px;line-height:1.6;color:#40575c">
-$reason To change or stop these alerts, <a style="color:#006969" href="$url">edit your notification settings</a>, update the checkboxes and select <strong>Finish Editing</strong>.</p>
+<tr><td class="card" bgcolor="#ffffff" style="background-color:#ffffff;padding:30px;border-radius:18px">
+<div class="brand" style="font-size:30px;font-weight:900;line-height:27px;color:#006969;letter-spacing:-1px">FOG<br>BRAIN</div>
+<p class="heading" style="margin:32px 0 18px;padding-left:12px;border-left:6px solid #fefe00;color:#09262d;font-size:28px;font-weight:bold">$when</p>
+<h1 class="event" style="margin:0 0 6px;font-size:24px;line-height:1.3;color:#09262d;overflow-wrap:anywhere">$title</h1>
+<p class="detail" style="margin:0 0 24px;font-size:18px;color:#40575c">$date</p>
+<a class="button" href="$url" style="display:inline-block;background-color:#ac3900;padding:14px 20px;border-radius:9px;color:#ffffff;font-weight:bold;text-decoration:none">View reminder</a>
+<p class="detail" style="border-top:1px solid #d6e7e6;padding-top:18px;margin:28px 0 0;font-size:14px;line-height:1.6;color:#40575c">
+$reason To change or stop these alerts, <a class="settings" style="color:#006969" href="$url">edit your notification settings</a>, update the checkboxes and select <strong>Finish Editing</strong>.</p>
 </td></tr></table></td></tr></table></body></html>
 HTML;
 }
