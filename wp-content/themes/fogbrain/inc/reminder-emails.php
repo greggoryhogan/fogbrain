@@ -183,14 +183,18 @@ function fogbrain_alert_title($reminder) {
 	return wp_strip_all_tags($title) ?: 'Your reminder';
 }
 
+function fogbrain_alert_date_label($reminder, $event) {
+	$start = fogbrain_email_date($reminder);
+	$original = $start ? new DateTimeImmutable($start, $event->getTimezone()) : $event;
+	// Annual reminders use a placeholder year when only the month and day are known.
+	return $original->format(empty($reminder['annual']) ? 'l, F j, Y' : 'F j');
+}
+
 function fogbrain_email_html($reminder, $event, $days, $profile) {
 	$url = esc_url(get_permalink($profile).'#'.fogbrain_email_anchor($reminder));
 	$when = $reminder['milestone'] ?? [-1=>'Test reminder', 7=>'In one week', 1=>'Tomorrow', 0=>'Today'][$days];
 	$reason = $days === -1 ? 'This test did not change your alerts.' : 'You chose to receive this email.';
-	$start = fogbrain_email_date($reminder);
-	$original = $start ? new DateTimeImmutable($start, $event->getTimezone()) : $event;
-	// Annual reminders use a placeholder year when only the month and day are known.
-	$date = esc_html($original->format(empty($reminder['annual']) ? 'l, F j, Y' : 'F j'));
+	$date = esc_html(fogbrain_alert_date_label($reminder, $event));
 	$title = esc_html(fogbrain_alert_title($reminder));
 	return <<<HTML
 <!doctype html>

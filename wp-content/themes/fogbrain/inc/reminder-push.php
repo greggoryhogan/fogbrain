@@ -131,7 +131,7 @@ function fogbrain_push_payload($item,$event,$kind,$profile) {
 	$note = trim(wp_strip_all_tags($item['note'] ?? ''));
 	return [
 		'title'=>$when,
-		'body'=>$title."\n".$event->format('l, F j, Y').($note !== '' ? "\n".$note : ''),
+		'body'=>$title."\n".fogbrain_alert_date_label($item, $event).($note !== '' ? "\n".$note : ''),
 		'url'=>get_permalink($profile).'#reminder-'.($item['email_id'] ?? fogbrain_row_token($item))
 	];
 }
