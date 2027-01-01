@@ -187,7 +187,10 @@ function fogbrain_email_html($reminder, $event, $days, $profile) {
 	$url = esc_url(get_permalink($profile).'#'.fogbrain_email_anchor($reminder));
 	$when = $reminder['milestone'] ?? [-1=>'Test reminder', 7=>'In one week', 1=>'Tomorrow', 0=>'Today'][$days];
 	$reason = $days === -1 ? 'This test did not change your alerts.' : 'You chose to receive this email.';
-	$date = esc_html($event->format('l, F j, Y'));
+	$start = fogbrain_email_date($reminder);
+	$original = $start ? new DateTimeImmutable($start, $event->getTimezone()) : $event;
+	// Annual reminders use a placeholder year when only the month and day are known.
+	$date = esc_html($original->format(empty($reminder['annual']) ? 'l, F j, Y' : 'F j'));
 	$title = esc_html(fogbrain_alert_title($reminder));
 	return <<<HTML
 <!doctype html>

@@ -416,24 +416,23 @@ function fogbrain_sobriety_duration(DateTimeImmutable $start, DateTimeImmutable 
 
 	// Count from the original date, clipping a 29th–31st to a shorter month's last day.
 	$months = 12 * ($end->format('Y') - $start->format('Y')) + $end->format('n') - $start->format('n');
-	$anchor = $end->modify('first day of this month');
 	if ($end->format('j') < min($start->format('j'), $end->format('t'))) {
 		$months--;
-		$anchor = $anchor->modify('-1 month');
 	}
 	if ($months >= 12) {
 		$years = intdiv($months, 12);
 		return $years . ($years === 1 ? ' year' : ' years');
 	}
 
-	$offset = min($start->format('j'), $anchor->format('t')) - 1;
-	$days = $anchor->modify("+$offset days")->diff($end)->days;
-	$parts = [];
-	foreach (['month'=>$months, 'week'=>intdiv($days, 7), 'day'=>$days % 7] as $unit=>$count) {
-		if ($count) $parts[] = $count.' '.$unit.($count === 1 ? '' : 's');
+	if ($months > 0) {
+		return $months . ($months === 1 ? ' month' : ' months') . " ($days days)";
 	}
-	$last = array_pop($parts);
-	return $parts ? implode(', ', $parts).' and '.$last : $last;
+
+	$weeks = intdiv($days, 7);
+	$remaining = $days % 7;
+	$duration = $weeks . ($weeks === 1 ? ' week' : ' weeks');
+	if ($remaining) $duration .= " and $remaining" . ($remaining === 1 ? ' day' : ' days');
+	return $duration;
 }
 
 function get_timespan($time_calulation, $reminder) {

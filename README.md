@@ -15,7 +15,7 @@ This repository contains the custom WordPress theme behind **myfogbrain.com** an
 | My anniversary is June 12        | The next June 12, without guessing a year                                                      |
 | I worked there from 2010 to 2018 | The eight-year span                                                                            |
 | I moved to Boston in August 2016 | The month and year, without inventing a day                                                    |
-| Kevin got sober December 4, 2020 | Days for the first week, then calendar months, weeks and days until the first anniversary, then completed years |
+| Kevin got sober December 4, 2020 | Days for the first week, then weeks and days until one month, then completed calendar months with total days in parentheses until the first anniversary, then completed years |
 
 ## Using Fog Brain
 
