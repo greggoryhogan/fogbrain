@@ -5,7 +5,7 @@
             <p>Let&rsquo;s face it, math is hard and we&rsquo;re getting old. Save the dates you keep forgetting and let computers do the work for you.</p>
         </div>
         <div class="col-10 col-xs-10 col-md-9">
-            <p>Here&rsquo;s some reminders I&rsquo;ve saved&nbsp;-<p>
+            <p>Here are a few reminders I&rsquo;ve saved.</p>
         </div>
         <div class="col-12 col-md-9 col-lg-8">
             <div class="reminder-summary">
@@ -18,7 +18,7 @@
                         'primary_subject' => '',
                         'about_me' => true,
                         'phrase' => 'I have been married',
-                        'tense' => 'past perfect continuous',
+                        'tense' => 'present perfect',
                         'complement' => '',
                         'note' => 'Vegas, baby!',
                         'public' => 'true',
@@ -32,10 +32,10 @@
                     $reminder = array(
                         'date' => 'November 17, 2017',
                         'is_birthday' => true,
-                        'primary_subject' => 'My dog, Harvey',
+                        'primary_subject' => 'My dog Harvey',
                         'about_me' => false,
-                        'phrase' => 'My dog, Harvey, is',
-                        'tense' => 'past perfect continuous',
+                        'phrase' => 'My dog Harvey is',
+                        'tense' => 'present',
                         'complement' => '',
                         'note' => '',
                         'public' => 'true',
