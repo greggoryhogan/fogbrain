@@ -303,7 +303,8 @@ function process_gpt_reminder($reminder, $timezone = false, $is_my_page = false)
 	// Compute durations
 	$span_or_elapsed = $hasRange ? $start->diff($end) : $start->diff($now);
 	$sobriety = fogbrain_sobriety($reminder);
-	$time = $sobriety && $info1['has_day'] && (!$hasRange || $info2['has_day']) && empty($reminder['annual'])
+	$dated_sobriety = $sobriety && $info1['has_day'] && (!$hasRange || $info2['has_day']) && empty($reminder['annual']);
+	$time = $dated_sobriety
 		? fogbrain_sobriety_duration($start, $end ?? $now)
 		: get_timespan($span_or_elapsed, $reminder);
 	if (!$info1['month'] && (!$hasRange || !$info2['month'])) {
@@ -378,6 +379,10 @@ function process_gpt_reminder($reminder, $timezone = false, $is_my_page = false)
 				if ($info2['has_day']) $return .= $end == $now ? ', today' : ($end > $now ? ', in '.$time_2 : ', '.$time_2.' ago');
 			}
 
+			if ($dated_sobriety && $start <= $now && $span_or_elapsed->days > 7) {
+				$return .= ' &dash; ' . number_format($span_or_elapsed->days) . '&nbsp;days';
+			}
+
 			if ($info1['is_today']) {
 				$return .= ' <span class="is-today">Today</span>';
 			}
@@ -425,14 +430,11 @@ function fogbrain_sobriety_duration(DateTimeImmutable $start, DateTimeImmutable 
 	}
 
 	if ($months > 0) {
-		return $months . ($months === 1 ? ' month' : ' months') . " ($days days)";
+		return $months . ($months === 1 ? ' month' : ' months');
 	}
 
 	$weeks = intdiv($days, 7);
-	$remaining = $days % 7;
-	$duration = $weeks . ($weeks === 1 ? ' week' : ' weeks');
-	if ($remaining) $duration .= " and $remaining" . ($remaining === 1 ? ' day' : ' days');
-	return $duration;
+	return $weeks . ($weeks === 1 ? ' week' : ' weeks');
 }
 
 function get_timespan($time_calulation, $reminder) {
